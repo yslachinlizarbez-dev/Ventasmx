@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Paradita MX — POS & Cocina</title>
+    <!-- Tailwind CSS para diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        mexGreen: '#006847',
+                        mexRed: '#ce1126',
+                        mexYellow: '#ffb81c',
+                        mexDark: '#141210'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-stone-100 text-stone-900 font-sans antialiased selection:bg-mexRed selection:text-white">
+
+    <!-- ===================================================================== -->
+    <!-- 1. PANTALLA DE INICIO DE SESIÓN INSTANTÁNEA                           -->
+    <!-- ===================================================================== -->
+    <div id="view-login" class="min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-br from-stone-900 via-stone-900 to-stone-800">
+        <!-- Cinta tricolor superior -->
+        <div class="fixed top-0 left-0 right-0 flex h-1.5">
+            <div class="flex-1 bg-mexGreen"></div>
+            <div class="flex-1 bg-white"></div>
+            <div class="flex-1 bg-mexRed"></div>
+        </div>
+
+        <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden border border-stone-200">
+            <div class="bg-stone-900 px-6 py-7 text-center relative">
+                <div class="w-14 h-14 bg-mexYellow rounded-2xl mx-auto flex items-center justify-center text-3xl shadow-lg mb-3">🌮</div>
+                <h1 class="text-2xl font-black tracking-tight text-white uppercase">La Paradita MX</h1>
+                <p class="text-xs font-semibold text-stone-400 uppercase tracking-widest mt-1">Sistema de Gestión Rápida</p>
+                <!-- Indicador discreto de conexión en segundo plano -->
+                <div id="db-status-pill" class="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full bg-white/10 text-[10px] font-bold text-stone-300">
+                    <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="db-status-text">Conectando BD...</span>
+                </div>
+            </div>
+
+            <form id="login-form" class="p-6 space-y-4">
+                <div>
+                    <label for="login-user" class="block text-xs font-bold text-stone-600 uppercase tracking-wider mb-1.5">Usuario</label>
+                    <input type="text" id="login-user" autocomplete="username" required placeholder="ventas, cocina o admin"
+                        class="w-full px-4 py-3.5 rounded-2xl bg-stone-50 border-2 border-stone-200 focus:border-mexGreen focus:bg-white outline-none text-sm font-semibold transition">
+                </div>
+
+                <div>
+                    <label for="login-pass" class="block text-xs font-bold text-stone-600 uppercase tracking-wider mb-1.5">Contraseña</label>
+                    <input type="password" id="login-pass" autocomplete="current-password" required placeholder="••••••••"
+                        class="w-full px-4 py-3.5 rounded-2xl bg-stone-50 border-2 border-stone-200 focus:border-mexGreen focus:bg-white outline-none text-sm font-semibold transition">
+                </div>
+
+                <div id="login-error" class="hidden bg-red-50 border border-red-200 text-mexRed text-xs font-bold px-4 py-2.5 rounded-xl text-center">
+                    Usuario o contraseña incorrectos.
+                </div>
+
+                <button type="submit" class="w-full bg-mexGreen hover:bg-emerald-800 text-white py-4 rounded-2xl font-extrabold text-sm uppercase tracking-wider shadow-lg active:scale-[0.98] transition">
+                    Ingresar al Sistema
+                </button>
+
+                <!-- Accesos de referencia rápida para el equipo -->
+                <div class="pt-3 border-t border-stone-100">
+                    <p class="text-[10px] font-bold text-stone-400 uppercase text-center mb-2">Credenciales por defecto (toca para rellenar)</p>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="window.fillCredentials('ventas', 'ventas123')" class="py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold transition">
+                            🧾 Ventas
+                        </button>
+                        <button type="button" onclick="window.fillCredentials('cocina', 'cocina123')" class="py-2 px-2 rounded-xl bg-red-50 hover:bg-red-100 text-mexRed border border-red-200 text-[11px] font-bold transition">
+                            🔥 Cocina
+                        </button>
+                        <button type="button" onclick="window.fillCredentials('admin', 'admin123')" class="py-2 px-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-bold transition">
+                            👑 Admin
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 2. CONTENEDOR PRINCIPAL DE LA APLICACIÓN (POST-LOGIN)                 -->
+    <!-- ===================================================================== -->
+    <div id="app-shell" class="hidden min-h-screen flex flex-col">
+
+        <!-- BARRA SUPERIOR FIJA -->
+        <header class="bg-stone-900 text-white sticky top-0 z-40 shadow-md">
+            <div class="flex h-1">
+                <div class="flex-1 bg-mexGreen"></div>
+                <div class="flex-1 bg-white"></div>
+                <div class="flex-1 bg-mexRed"></div>
+            </div>
+            <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="text-xl">🌮</span>
+                    <div>
+                        <h2 class="font-black text-sm md:text-base tracking-tight leading-none uppercase">La Paradita MX</h2>
+                        <span id="header-role-badge" class="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-mexGreen text-white">
+                            AREA
+                        </span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span id="live-sync-badge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 bg-white/10 px-3 py-1.5 rounded-xl">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span> En vivo
+                    </span>
+                    <button onclick="window.logout()" class="bg-white/10 hover:bg-mexRed text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+                        <!-- Icono Salir SVG -->
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                        <span>Salir</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ================================================================= -->
+        <!-- VISTA A: USUARIO VENTAS (POS RÁPIDO)                              -->
+        <!-- ================================================================= -->
+        <main id="view-ventas" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 pb-28 lg:pb-6">
+            <!-- Alerta de pedidos listos en cocina para recoger -->
+            <div id="ventas-ready-banner" class="hidden mb-4 bg-emerald-600 text-white p-3.5 rounded-2xl shadow-md flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-xl">🔔</span>
+                    <p id="ventas-ready-text" class="text-xs md:text-sm font-bold"></p>
+                </div>
+                <button onclick="window.openReadyOrdersModal()" class="bg-white text-emerald-800 px-3.5 py-1.5 rounded-xl text-xs font-extrabold uppercase shadow">
+                    Ver Listos
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- COLUMNA IZQUIERDA: CATÁLOGO DE PRODUCTOS -->
+                <div class="lg:col-span-8 space-y-4">
+                    <!-- Buscador + Botón Mixto + Cobrar Mesas -->
+                    <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                        <div class="relative flex-1 min-w-[180px]">
+                            <input type="text" id="pos-search" oninput="window.renderPosProducts()" placeholder="Buscar producto..."
+                                class="w-full pl-10 pr-4 py-3 rounded-2xl bg-white border-2 border-stone-200 focus:border-mexGreen outline-none text-sm font-medium shadow-sm">
+                            <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z"/></svg>
+                        </div>
+                        <button onclick="window.openMixtoModal()" class="bg-mexYellow hover:bg-amber-400 text-stone-900 px-4 py-3 rounded-2xl font-extrabold text-xs uppercase shadow-sm flex items-center gap-1.5 flex-shrink-0 active:scale-95 transition">
+                            🔥 Mixto S/16
+                        </button>
+                        <button onclick="window.openTablesBillingModal()" class="bg-stone-900 hover:bg-stone-800 text-white px-4 py-3 rounded-2xl font-extrabold text-xs uppercase shadow-sm flex items-center gap-2 flex-shrink-0 active:scale-95 transition">
+                            <span>💵 Cobrar Mesas</span>
+                            <span id="ventas-unpaid-tables-badge" class="hidden bg-mexYellow text-stone-900 px-1.5 py-0.5 rounded-md text-[10px] font-black">0</span>
+                        </button>
+                    </div>
+
+                    <!-- Pastillas de Categorías -->
+                    <div id="pos-categories" class="flex gap-2 overflow-x-auto pb-1"></div>
+
+                    <!-- Cuadrícula de Productos -->
+                    <div id="pos-products-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+
+                <!-- COLUMNA DERECHA (DESKTOP): COMANDA ACTUAL -->
+                <div class="hidden lg:block lg:col-span-4 sticky top-20">
+                    <div class="bg-white rounded-3xl shadow-md border border-stone-200 overflow-hidden flex flex-col max-h-[calc(100vh-6.5rem)]">
+                        <div class="bg-stone-900 text-white px-5 py-4 flex justify-between items-center">
+                            <h3 class="font-extrabold text-sm uppercase tracking-wider">🧾 Comanda Actual</h3>
+                            <button onclick="window.clearCart()" class="text-xs text-stone-400 hover:text-red-400 font-bold">Vaciar</button>
+                        </div>
+
+                        <div id="desktop-cart-items" class="p-4 space-y-2.5 overflow-y-auto flex-1 min-h-[160px]"></div>
+
+                        <!-- Datos de envío a cocina -->
+                        <div class="p-4 bg-stone-50 border-t border-stone-200 space-y-3">
+                            <div class="flex gap-2 items-center">
+                                <select id="desk-type" onchange="window.handleOrderTypeChange('desk')" class="bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-xs font-bold outline-none focus:border-mexGreen">
+                                    <option value="Mesa">🍽️ Mesa</option>
+                                    <option value="Para Llevar">🛍️ Para Llevar</option>
+                                    <option value="Delivery">🛵 Delivery</option>
+                                </select>
+                                <input type="text" id="desk-customer" placeholder="Nombre (opcional)" class="flex-1 bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-xs font-bold outline-none focus:border-mexGreen">
+                            </div>
+
+                            <!-- Selector rápido de las 7 Mesas (Desktop) -->
+                            <div id="desk-tables-section" class="space-y-2">
+                                <!-- Selector de Modo: Nuevo Pedido vs Agregar a Mesa Ocupada -->
+                                <div class="grid grid-cols-2 gap-1.5 bg-stone-200/70 p-1 rounded-xl">
+                                    <button type="button" onclick="window.setTableOrderMode('nuevo')" data-mode="nuevo" class="table-mode-btn py-1.5 rounded-lg text-[11px] font-extrabold uppercase bg-white text-stone-900 shadow-sm transition">
+                                        🆕 Nuevo Pedido
+                                    </button>
+                                    <button type="button" onclick="window.setTableOrderMode('agregar')" data-mode="agregar" class="table-mode-btn py-1.5 rounded-lg text-[11px] font-extrabold uppercase text-stone-500 hover:text-stone-800 transition">
+                                        ➕ Agregar a Mesa
+                                    </button>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span id="desk-tables-label" class="text-[10px] font-extrabold text-stone-500 uppercase tracking-wider">Elige Mesa Libre (1 - 7) *</span>
+                                    <span class="text-[10px] text-stone-400 font-semibold">🟠 Ocupada</span>
+                                </div>
+                                <div id="desk-tables-wrap" class="grid grid-cols-7 gap-1.5"></div>
+                            </div>
+
+                            <input type="text" id="desk-notes" placeholder="Notas cocina (sin cebolla, salsa aparte...)" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-xs outline-none focus:border-mexGreen">
+
+                            <div class="flex justify-between items-center pt-1">
+                                <span class="text-xs font-bold text-stone-500 uppercase">Total</span>
+                                <span id="desk-total" class="text-2xl font-black text-mexRed">S/ 0.00</span>
+                            </div>
+
+                            <div class="grid grid-cols-5 gap-2">
+                                <button onclick="window.sendOrderWhatsApp('desk')" title="Enviar por WhatsApp" class="col-span-2 bg-[#25D366] hover:bg-emerald-500 text-white py-3.5 rounded-xl font-extrabold text-xs uppercase shadow active:scale-95 transition">
+                                    WhatsApp
+                                </button>
+                                <button id="desk-send-kitchen-btn" onclick="window.sendOrderToKitchen('desk')" class="col-span-3 bg-mexRed hover:bg-red-700 text-white py-3.5 rounded-xl font-extrabold text-xs uppercase shadow active:scale-95 transition">
+                                    🔥 A Cocina
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BARRA INFERIOR MÓVIL (SOLO PANTALLAS PEQUEÑAS) -->
+            <div class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t-2 border-mexRed px-4 py-3 z-40 shadow-2xl flex items-center justify-between">
+                <div onclick="window.toggleMobileCart(true)" class="cursor-pointer">
+                    <p class="text-[10px] font-bold text-stone-400 uppercase">Total Comanda</p>
+                    <p id="mob-bar-total" class="text-xl font-black text-mexRed leading-tight">S/ 0.00</p>
+                </div>
+                <button onclick="window.toggleMobileCart(true)" class="bg-mexGreen text-white px-5 py-3 rounded-2xl font-extrabold text-xs uppercase flex items-center gap-2.5 shadow-lg active:scale-95 transition">
+                    <span>Ver Comanda</span>
+                    <span id="mob-bar-count" class="bg-white text-mexGreen w-6 h-6 rounded-full flex items-center justify-center font-black text-xs">0</span>
+                </button>
+            </div>
+        </main>
+
+        <!-- ================================================================= -->
+        <!-- VISTA B: USUARIO COCINA (KDS EN TIEMPO REAL)                      -->
+        <!-- ================================================================= -->
+        <main id="view-cocina" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 space-y-5">
+            <div class="bg-white p-4 md:p-5 rounded-3xl shadow-sm border border-stone-200 flex flex-wrap justify-between items-center gap-4">
+                <div>
+                    <h2 class="text-xl md:text-2xl font-black text-stone-900 uppercase">🔥 Monitor de Cocina</h2>
+                    <p class="text-xs text-stone-500 font-medium">Pedidos sincronizados en tiempo real desde Ventas.</p>
+                </div>
+                <div class="flex gap-2.5">
+                    <div class="bg-amber-50 border border-amber-200 px-4 py-2 rounded-2xl text-center min-w-[90px]">
+                        <p class="text-[10px] font-extrabold text-amber-700 uppercase">Pendientes</p>
+                        <p id="kds-pending-count" class="text-2xl font-black text-amber-600">0</p>
+                    </div>
+                    <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-2xl text-center min-w-[90px]">
+                        <p class="text-[10px] font-extrabold text-blue-700 uppercase">Cocinando</p>
+                        <p id="kds-cooking-count" class="text-2xl font-black text-blue-600">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="kds-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </main>
+
+        <!-- ================================================================= -->
+        <!-- VISTA C: USUARIO ADMINISTRADOR                                    -->
+        <!-- ================================================================= -->
+        <main id="view-admin" class="hidden flex-1 max-w-6xl w-full mx-auto p-4 space-y-6">
+            <!-- Encabezado y descarga de reporte Excel -->
+            <div class="bg-white p-4 md:p-5 rounded-3xl shadow-sm border border-stone-200 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg md:text-xl font-black text-stone-900 uppercase">👑 Resumen de la Jornada</h2>
+                    <p class="text-xs text-stone-500 font-medium">Control de ventas, stock y exportación de reportes.</p>
+                </div>
+                <button id="btn-export-excel" onclick="window.exportSalesToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 rounded-2xl font-extrabold text-xs uppercase shadow-md flex items-center gap-2 active:scale-95 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+                    <span>Descargar Reporte Excel</span>
+                </button>
+            </div>
+
+            <!-- Métricas en vivo -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-stone-900 text-white p-5 rounded-3xl shadow-md">
+                    <p class="text-xs font-bold text-stone-400 uppercase">Ventas Registradas</p>
+                    <p id="admin-kpi-sales" class="text-3xl font-black text-emerald-400 mt-1">S/ 0.00</p>
+                </div>
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-stone-200">
+                    <p class="text-xs font-bold text-stone-500 uppercase">Pedidos Activos</p>
+                    <p id="admin-kpi-active" class="text-3xl font-black text-amber-500 mt-1">0</p>
+                </div>
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-stone-200">
+                    <p class="text-xs font-bold text-stone-500 uppercase">Pedidos Entregados</p>
+                    <p id="admin-kpi-done" class="text-3xl font-black text-mexGreen mt-1">0</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Control rápido de Stock -->
+                <section class="bg-white p-5 rounded-3xl shadow-sm border border-stone-200 flex flex-col max-h-[520px]">
+                    <div class="flex justify-between items-center pb-3 border-b border-stone-100 mb-3">
+                        <h3 class="font-extrabold text-sm uppercase text-stone-800">📦 Stock de Productos</h3>
+                        <span class="text-[11px] text-stone-400 font-semibold">Toca para cambiar</span>
+                    </div>
+                    <div id="admin-stock-list" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
+                </section>
+
+                <!-- Historial de Comandas -->
+                <section class="bg-white p-5 rounded-3xl shadow-sm border border-stone-200 flex flex-col max-h-[520px]">
+                    <div class="flex justify-between items-center pb-3 border-b border-stone-100 mb-3">
+                        <h3 class="font-extrabold text-sm uppercase text-stone-800">🧾 Historial de Pedidos</h3>
+                        <button onclick="window.openConfirmClearModal()" class="text-xs bg-red-50 hover:bg-red-100 text-mexRed px-3 py-1.5 rounded-xl font-bold transition">
+                            Limpiar Entregados
+                        </button>
+                    </div>
+                    <div id="admin-orders-list" class="space-y-2.5 overflow-y-auto pr-1 flex-1"></div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALES (CARRITO MÓVIL, MIXTO, PEDIDOS LISTOS, CONFIRMACIÓN)          -->
+    <!-- ===================================================================== -->
+
+    <!-- Modal Carrito Móvil -->
+    <div id="mobile-cart-modal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+            <div class="bg-stone-900 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="font-extrabold text-sm uppercase">🧾 Comanda Actual</h3>
+                <button onclick="window.toggleMobileCart(false)" class="text-2xl font-bold leading-none text-stone-300 hover:text-white">&times;</button>
+            </div>
+            <div id="mobile-cart-items" class="p-4 space-y-2.5 overflow-y-auto flex-1"></div>
+            <div class="p-4 bg-stone-50 border-t border-stone-200 space-y-3">
+                <div class="flex gap-2 items-center">
+                    <select id="mob-type" onchange="window.handleOrderTypeChange('mob')" class="bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-xs font-bold outline-none focus:border-mexGreen">
+                        <option value="Mesa">🍽️ Mesa</option>
+                        <option value="Para Llevar">🛍️ Para Llevar</option>
+                        <option value="Delivery">🛵 Delivery</option>
+                    </select>
+                    <input type="text" id="mob-customer" placeholder="Nombre (opcional)" class="flex-1 bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-xs font-bold outline-none focus:border-mexGreen">
+                </div>
+
+                <!-- Selector rápido de las 7 Mesas (Móvil) -->
+                <div id="mob-tables-section" class="space-y-2">
+                    <!-- Selector de Modo: Nuevo Pedido vs Agregar a Mesa Ocupada -->
+                    <div class="grid grid-cols-2 gap-1.5 bg-stone-200/70 p-1 rounded-xl">
+                        <button type="button" onclick="window.setTableOrderMode('nuevo')" data-mode="nuevo" class="table-mode-btn py-1.5 rounded-lg text-[11px] font-extrabold uppercase bg-white text-stone-900 shadow-sm transition">
+                            🆕 Nuevo Pedido
+                        </button>
+                        <button type="button" onclick="window.setTableOrderMode('agregar')" data-mode="agregar" class="table-mode-btn py-1.5 rounded-lg text-[11px] font-extrabold uppercase text-stone-500 hover:text-stone-800 transition">
+                            ➕ Agregar a Mesa
+                        </button>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span id="mob-tables-label" class="text-[10px] font-extrabold text-stone-500 uppercase tracking-wider">Elige Mesa Libre (1 - 7) *</span>
+                        <span class="text-[10px] text-stone-400 font-semibold">🟠 Ocupada</span>
+                    </div>
+                    <div id="mob-tables-wrap" class="grid grid-cols-7 gap-1.5"></div>
+                </div>
+
+                <input type="text" id="mob-notes" placeholder="Notas cocina (sin cebolla, salsa aparte...)" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-xs outline-none focus:border-mexGreen">
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-bold text-stone-500 uppercase">Total</span>
+                    <span id="mob-modal-total" class="text-2xl font-black text-mexRed">S/ 0.00</span>
+                </div>
+                <div class="grid grid-cols-6 gap-2">
+                    <button onclick="window.clearCart()" class="col-span-1 bg-stone-200 text-stone-700 py-3.5 rounded-xl font-bold text-xs">🗑️</button>
+                    <button onclick="window.sendOrderWhatsApp('mob')" class="col-span-2 bg-[#25D366] text-white py-3.5 rounded-xl font-extrabold text-xs uppercase">WhatsApp</button>
+                    <button id="mob-send-kitchen-btn" onclick="window.sendOrderToKitchen('mob')" class="col-span-3 bg-mexRed text-white py-3.5 rounded-xl font-extrabold text-xs uppercase shadow">🔥 A Cocina</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Arma tu Mixto -->
+    <div id="mixto-modal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h3 class="font-black text-lg text-mexRed uppercase">🔥 Arma tu Mixto</h3>
+                    <p class="text-xs text-stone-500 font-semibold">Elige 2 sabores (S/ 16.00)</p>
+                </div>
+                <button onclick="window.closeMixtoModal()" class="text-2xl font-bold text-stone-400">&times;</button>
+            </div>
+            <div id="mixto-flavors" class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="window.toggleMixtoFlavor('Birria', this)" class="mixto-btn p-3.5 rounded-2xl border-2 border-stone-200 font-bold text-xs text-stone-700 transition">Birria</button>
+                <button type="button" onclick="window.toggleMixtoFlavor('Pastor', this)" class="mixto-btn p-3.5 rounded-2xl border-2 border-stone-200 font-bold text-xs text-stone-700 transition">Pastor</button>
+                <button type="button" onclick="window.toggleMixtoFlavor('Asada', this)" class="mixto-btn p-3.5 rounded-2xl border-2 border-stone-200 font-bold text-xs text-stone-700 transition">Asada</button>
+                <button type="button" onclick="window.toggleMixtoFlavor('Tinga', this)" class="mixto-btn p-3.5 rounded-2xl border-2 border-stone-200 font-bold text-xs text-stone-700 transition">Tinga</button>
+            </div>
+            <button id="btn-add-mixto" disabled onclick="window.confirmMixto()" class="w-full py-3.5 rounded-2xl bg-stone-200 text-stone-400 font-extrabold text-xs uppercase cursor-not-allowed transition">
+                Elige 0/2 sabores
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Pedidos Listos (Para que Ventas marque como Entregados) -->
+    <div id="ready-orders-modal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl">
+            <div class="bg-emerald-600 text-white px-5 py-4 flex justify-between items-center">
+                <h3 class="font-extrabold text-sm uppercase">🔔 Listos para Entregar</h3>
+                <button onclick="window.closeReadyOrdersModal()" class="text-2xl font-bold leading-none">&times;</button>
+            </div>
+            <div id="ready-orders-list" class="p-4 space-y-3 max-h-[65vh] overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- Modal Cobrar Mesas (Cuenta acumulada por Mesa 1-7) -->
+    <div id="tables-billing-modal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+            <div class="bg-stone-900 text-white px-5 py-4 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <button id="btn-billing-back" onclick="window.backToTablesGrid()" class="hidden bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg text-xs font-bold">← Mesas</button>
+                    <h3 id="billing-modal-title" class="font-extrabold text-sm uppercase">💵 Cobrar Mesas (1 - 7)</h3>
+                </div>
+                <button onclick="window.closeTablesBillingModal()" class="text-2xl font-bold leading-none text-stone-300 hover:text-white">&times;</button>
+            </div>
+
+            <!-- Vista 1: Cuadrícula de las 7 Mesas -->
+            <div id="billing-tables-overview" class="p-5 overflow-y-auto space-y-4">
+                <p class="text-xs text-stone-500 font-semibold">Selecciona una mesa con consumo pendiente para ver su cuenta y cobrar.</p>
+                <div id="billing-tables-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+            </div>
+
+            <!-- Vista 2: Detalle de Cuenta y Cobro de la Mesa seleccionada -->
+            <div id="billing-table-detail" class="hidden flex-1 overflow-y-auto p-5 space-y-4">
+                <div class="bg-stone-50 rounded-2xl p-4 border border-stone-200 space-y-2">
+                    <div class="flex justify-between items-center border-b border-stone-200 pb-2">
+                        <span class="text-xs font-extrabold uppercase text-stone-600">Consumo Acumulado</span>
+                        <span id="billing-orders-count" class="text-[11px] font-bold text-stone-400">0 pedidos</span>
+                    </div>
+                    <div id="billing-items-list" class="space-y-2 max-h-44 overflow-y-auto pr-1"></div>
+                    <div class="flex justify-between items-center pt-2 border-t border-stone-200">
+                        <span class="text-xs font-extrabold uppercase text-stone-700">Total a Cobrar</span>
+                        <span id="billing-total-amount" class="text-2xl font-black text-mexRed">S/ 0.00</span>
+                    </div>
+                </div>
+
+                <!-- Selector de Método de Pago -->
+                <div class="space-y-2">
+                    <label class="block text-[11px] font-extrabold uppercase text-stone-500">Método de Pago</label>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button type="button" onclick="window.selectPaymentMethod('Efectivo')" data-pay="Efectivo" class="pay-method-btn py-2.5 rounded-xl border-2 border-mexGreen bg-emerald-50 text-mexGreen font-extrabold text-xs transition">💵 Efectivo</button>
+                        <button type="button" onclick="window.selectPaymentMethod('Yape')" data-pay="Yape" class="pay-method-btn py-2.5 rounded-xl border-2 border-stone-200 bg-white text-stone-700 font-extrabold text-xs transition">📱 Yape</button>
+                        <button type="button" onclick="window.selectPaymentMethod('Plin')" data-pay="Plin" class="pay-method-btn py-2.5 rounded-xl border-2 border-stone-200 bg-white text-stone-700 font-extrabold text-xs transition">📱 Plin</button>
+                        <button type="button" onclick="window.selectPaymentMethod('Tarjeta')" data-pay="Tarjeta" class="pay-method-btn py-2.5 rounded-xl border-2 border-stone-200 bg-white text-stone-700 font-extrabold text-xs transition">💳 Tarjeta</button>
+                    </div>
+                </div>
+
+                <!-- Calculadora rápida de vuelto (solo en Efectivo) -->
+                <div id="billing-cash-box" class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div class="flex-1">
+                        <label for="billing-cash-received" class="block text-[10px] font-extrabold uppercase text-amber-800 mb-1">Paga con (S/)</label>
+                        <input type="number" step="0.50" min="0" id="billing-cash-received" oninput="window.calculateChange()" placeholder="Ej: 50.00"
+                            class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-extrabold outline-none focus:border-mexGreen">
+                    </div>
+                    <div class="text-right min-w-[105px]">
+                        <p class="text-[10px] font-extrabold uppercase text-amber-800">Vuelto</p>
+                        <p id="billing-change-display" class="text-xl font-black text-stone-900">S/ 0.00</p>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <button type="button" onclick="window.startAddToCurrentBillingTable()" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-900 border-2 border-amber-300 py-3 rounded-2xl font-extrabold text-xs uppercase active:scale-[0.98] transition">
+                        ➕ Agregar Más Productos a esta Mesa
+                    </button>
+                    <button id="btn-confirm-payment" onclick="window.confirmTablePayment()" class="w-full bg-mexGreen hover:bg-emerald-800 text-white py-4 rounded-2xl font-extrabold text-sm uppercase shadow-lg active:scale-[0.98] transition">
+                        ✅ Confirmar Cobro y Liberar Mesa
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmación Personalizado (Sin alert/confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl space-y-4">
+            <div class="text-3xl">🧹</div>
+            <h3 class="font-extrabold text-base text-stone-900">¿Limpiar historial entregado?</h3>
+            <p class="text-xs text-stone-500">Se eliminarán de la lista los pedidos que ya fueron entregados.</p>
+            <div class="flex gap-2 pt-2">
+                <button onclick="window.closeConfirmClearModal()" class="flex-1 py-3 rounded-xl bg-stone-100 text-stone-700 font-bold text-xs">Cancelar</button>
+                <button onclick="window.executeClearDelivered()" class="flex-1 py-3 rounded-xl bg-mexRed text-white font-bold text-xs">Sí, limpiar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+    <div id="toast-container" class="fixed top-16 right-4 z-[100] space-y-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA DE APLICACIÓN & CONEXIÓN FIREBASE (MISMA BASE DE DATOS)        -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 1. Configuración exacta de tu base de datos existente
+        const appId = 'la-paradita-mx-admin';
+        const firebaseConfig = {
+            apiKey: "AIzaSyAuH6gyoD-TsTuJICReJ0HecKfYmPa2E7k",
+            authDomain: "la-paradita-mx.firebaseapp.com",
+            projectId: "la-paradita-mx",
+            storageBucket: "la-paradita-mx.firebasestorage.app",
+            messagingSenderId: "464811416726",
+            appId: "1:464811416726:web:7f41bc8450e2465843f6b7"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Referencias a las colecciones de tu BD
+        const productosCol = collection(db, 'artifacts', appId, 'public', 'data', 'productos');
+        const categoriasCol = collection(db, 'artifacts', appId, 'public', 'data', 'categorias');
+        const pedidosCol = collection(db, 'artifacts', appId, 'public', 'data', 'pedidos');
+
+        // Credenciales de los 3 usuarios solicitados
+        const USERS = {
+            ventas: { pass: 'ventas123', role: 'ventas', label: '🧾 Ventas / POS', badgeClass: 'bg-mexYellow text-stone-900' },
+            cocina: { pass: 'cocina123', role: 'cocina', label: '🔥 Cocina (KDS)', badgeClass: 'bg-mexRed text-white' },
+            admin:  { pass: 'admin123',  role: 'admin',  label: '👑 Administrador', badgeClass: 'bg-purple-600 text-white' }
+        };
+
+        // Estado en memoria (ultrarrápido, sin bloqueos)
+        let currentUser = null;
+        let currentRole = null;
+        let dbReady = false;
+        let products = [];
+        let categories = [];
+        let orders = [];
+        let selectedCategory = 'todos';
+        let cart = [];
+        let mixtoSelected = [];
+        let prevPendingCount = 0;
+        let selectedTable = null; // Mesas 1 a 7
+        let tableOrderMode = 'nuevo'; // 'nuevo' (solo mesas libres) | 'agregar' (solo mesas ocupadas)
+        const TOTAL_TABLES = 7;
+        let billingSelectedTable = null;
+        let billingPaymentMethod = 'Efectivo';
+
+        // Carga instantánea desde caché local mientras Firebase sincroniza en segundo plano
+        try {
+            const cachedP = localStorage.getItem('laparadita_products');
+            const cachedC = localStorage.getItem('laparadita_categories');
+            if (cachedP) products = JSON.parse(cachedP);
+            if (cachedC) {
+                categories = JSON.parse(cachedC);
+                categories.sort((a, b) => (a.orden || 0) - (b.orden || 0));
+            }
+        } catch (e) {}
+
+        // 2. Inicio de Sesión y Rellenado Rápido de Credenciales
+        window.fillCredentials = (user, pass) => {
+            const userInput = document.getElementById('login-user');
+            const passInput = document.getElementById('login-pass');
+            const errBox = document.getElementById('login-error');
+            if (userInput) userInput.value = user;
+            if (passInput) passInput.value = pass;
+            if (errBox) errBox.classList.add('hidden');
+        };
+
+        function enterSession(username) {
+            const profile = USERS[username];
+            if (!profile) return;
+            currentUser = username;
+            currentRole = profile.role;
+            sessionStorage.setItem('paradita_session_user', username);
+
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+
+            const badge = document.getElementById('header-role-badge');
+            badge.textContent = profile.label;
+            badge.className = `inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider ${profile.badgeClass}`;
+
+            ['view-ventas', 'view-cocina', 'view-admin'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+
+            if (currentRole === 'ventas') {
+                document.getElementById('view-ventas').classList.remove('hidden');
+                renderPosCategories();
+                window.renderPosProducts();
+                renderCartUI();
+                updateTableModeUI();
+                renderTableSelectors();
+                updateVentasReadyBanner();
+                updateBillingUI();
+            } else if (currentRole === 'cocina') {
+                document.getElementById('view-cocina').classList.remove('hidden');
+                renderKitchenView();
+            } else if (currentRole === 'admin') {
+                document.getElementById('view-admin').classList.remove('hidden');
+                renderAdminView();
+            }
+        }
+
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('login-user').value.trim().toLowerCase();
+            const p = document.getElementById('login-pass').value.trim();
+            const errBox = document.getElementById('login-error');
+
+            if (USERS[u] && USERS[u].pass === p) {
+                errBox.classList.add('hidden');
+                enterSession(u);
+                showToast(`✅ Bienvenido, ${USERS[u].label}`);
+            } else {
+                errBox.classList.remove('hidden');
+            }
+        });
+
+        window.logout = () => {
+            currentUser = null;
+            currentRole = null;
+            sessionStorage.removeItem('paradita_session_user');
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('view-login').classList.remove('hidden');
+            document.getElementById('login-pass').value = '';
+        };
+
+        // Restaurar sesión si recargó la página
+        const savedUser = sessionStorage.getItem('paradita_session_user');
+        if (savedUser && USERS[savedUser]) {
+            enterSession(savedUser);
+        }
+
+        // 3. Conexión en tiempo real con Firebase (en segundo plano, sin bloquear el login)
+        function setDbStatus(state, text) {
+            const dot = document.getElementById('db-status-dot');
+            const lbl = document.getElementById('db-status-text');
+            if (lbl) lbl.textContent = text;
+            if (dot) {
+                dot.className = state === 'ok'
+                    ? 'w-2 h-2 rounded-full bg-emerald-400'
+                    : state === 'err'
+                        ? 'w-2 h-2 rounded-full bg-red-500'
+                        : 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+            }
+        }
+
+        let listenersStarted = false;
+        function startRealtimeListeners() {
+            if (listenersStarted) return;
+            listenersStarted = true;
+            dbReady = true;
+            setDbStatus('ok', 'BD Conectada');
+
+            onSnapshot(productosCol, (snap) => {
+                products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                try { localStorage.setItem('laparadita_products', JSON.stringify(products)); } catch (e) {}
+                if (currentRole === 'ventas') {
+                    renderPosCategories();
+                    window.renderPosProducts();
+                } else if (currentRole === 'admin') {
+                    renderAdminView();
+                }
+            }, (err) => {
+                console.error('Error leyendo productos:', err);
+                setDbStatus('err', 'Error en Productos');
+            });
+
+            onSnapshot(categoriasCol, (snap) => {
+                categories = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                categories.sort((a, b) => (a.orden || 0) - (b.orden || 0));
+                try { localStorage.setItem('laparadita_categories', JSON.stringify(categories)); } catch (e) {}
+                if (currentRole === 'ventas') renderPosCategories();
+            }, (err) => {
+                console.error('Error leyendo categorías:', err);
+            });
+
+            onSnapshot(pedidosCol, (snap) => {
+                orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                orders.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+
+                const pendingNow = orders.filter(o => o.estado === 'pendiente').length;
+                if (pendingNow > prevPendingCount && currentRole === 'cocina') {
+                    playChime();
+                    showToast('🔔 ¡Nueva comanda en Cocina!');
+                }
+                prevPendingCount = pendingNow;
+
+                if (currentRole === 'ventas') {
+                    renderTableSelectors();
+                    updateVentasReadyBanner();
+                    updateBillingUI();
+                } else if (currentRole === 'cocina') {
+                    renderKitchenView();
+                } else if (currentRole === 'admin') {
+                    renderAdminView();
+                }
+            }, (err) => {
+                console.error('Error leyendo pedidos:', err);
+                setDbStatus('err', 'Error en Pedidos');
+            });
+        }
+
+        onAuthStateChanged(auth, (usr) => {
+            if (usr) startRealtimeListeners();
+        });
+
+        signInAnonymously(auth).catch((err) => {
+            console.error('Error de autenticación anónima Firebase:', err);
+            setDbStatus('err', 'Sin conexión a BD');
+            showToast('❌ Error al conectar con Firebase');
+        });
+
+        // 4. Lógica de Catálogo y Carrito en VENTAS (POS)
+        function getCombinedCategories() {
+            const map = {};
+            categories.forEach(c => {
+                map[c.id] = { id: c.id, label: c.label || c.id, orden: c.orden || 0 };
+            });
+            let idx = Object.keys(map).length;
+            products.forEach(p => {
+                const cid = String(p.categoria || '').toLowerCase().trim();
+                if (cid && !map[cid]) {
+                    map[cid] = { id: cid, label: cid.charAt(0).toUpperCase() + cid.slice(1), orden: idx++ };
+                }
+            });
+            return Object.values(map).sort((a, b) => a.orden - b.orden);
+        }
+
+        function renderPosCategories() {
+            const wrap = document.getElementById('pos-categories');
+            if (!wrap) return;
+            const list = [{ id: 'todos', label: '🌮 Todos' }, ...getCombinedCategories()];
+            wrap.innerHTML = list.map(c => {
+                const active = selectedCategory === c.id;
+                return `
+                    <button type="button" onclick="window.selectCategory('${c.id}')"
+                        class="px-4 py-2 rounded-2xl text-xs font-extrabold uppercase flex-shrink-0 border transition ${active
+                            ? 'bg-mexGreen text-white border-mexGreen shadow-sm'
+                            : 'bg-white text-stone-700 border-stone-200 hover:border-mexGreen'}">
+                        ${c.label}
+                    </button>`;
+            }).join('');
+        }
+
+        window.selectCategory = (catId) => {
+            selectedCategory = catId;
+            renderPosCategories();
+            window.renderPosProducts();
+        };
+
+        window.renderPosProducts = () => {
+            const grid = document.getElementById('pos-products-grid');
+            if (!grid) return;
+
+            const query = (document.getElementById('pos-search')?.value || '').toLowerCase().trim();
+            const filtered = products.filter(p => {
+                const matchesCat = selectedCategory === 'todos' || String(p.categoria || '').toLowerCase().trim() === selectedCategory;
+                const matchesQuery = !query || String(p.Nombre || '').toLowerCase().includes(query) || String(p.descripcion || '').toLowerCase().includes(query);
+                return matchesCat && matchesQuery;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-8 text-center text-xs font-bold text-stone-400 border border-stone-200">
+                    ${products.length === 0 ? 'Cargando menú desde la base de datos...' : 'No se encontraron productos.'}
+                </div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(p => {
+                const agotado = p.agotado === true;
+                const safeName = String(p.Nombre || 'Producto').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                const price = parseFloat(p.precio || 0);
+                return `
+                    <div class="bg-white p-3.5 rounded-2xl border-2 border-stone-200 hover:border-mexYellow shadow-sm flex items-center justify-between gap-3 transition ${agotado ? 'opacity-55 grayscale' : ''}">
+                        <div class="w-16 h-16 rounded-xl bg-stone-100 flex-shrink-0 overflow-hidden flex items-center justify-center border border-stone-100">
+                            ${p.imagen ? `<img src="${p.imagen}" loading="lazy" class="w-full h-full object-cover" alt="">` : '<span class="text-2xl">🌮</span>'}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h4 class="font-extrabold text-xs uppercase text-stone-900 leading-tight truncate">${p.Nombre || 'Producto'}</h4>
+                            <p class="text-[11px] text-stone-500 line-clamp-2 mt-0.5">${p.descripcion || 'Preparado al momento'}</p>
+                            <p class="text-mexRed font-black text-sm mt-1">S/ ${price.toFixed(2)}</p>
+                        </div>
+                        ${agotado
+                            ? `<span class="px-2.5 py-1.5 rounded-xl bg-stone-200 text-stone-500 text-[10px] font-extrabold uppercase flex-shrink-0">Agotado</span>`
+                            : `<button type="button" onclick="window.addToCart('${safeName}', ${price})" class="bg-mexGreen hover:bg-emerald-800 text-white w-10 h-10 rounded-xl font-black text-lg flex items-center justify-center shadow active:scale-90 transition flex-shrink-0">+</button>`
+                        }
+                    </div>`;
+            }).join('');
+        };
+
+        window.addToCart = (name, price) => {
+            const existing = cart.find(i => i.name === name && i.price === price);
+            if (existing) existing.qty++;
+            else cart.push({ name, price: Number(price), qty: 1 });
+            renderCartUI();
+            showToast(`🌮 +1 ${name}`);
+        };
+
+        window.changeCartQty = (idx, delta) => {
+            if (!cart[idx]) return;
+            cart[idx].qty += delta;
+            if (cart[idx].qty <= 0) cart.splice(idx, 1);
+            renderCartUI();
+        };
+
+        window.clearCart = () => {
+            cart = [];
+            renderCartUI();
+        };
+
+        window.toggleMobileCart = (open) => {
+            const modal = document.getElementById('mobile-cart-modal');
+            if (modal) modal.classList.toggle('hidden', !open);
+        };
+
+        function renderCartUI() {
+            const total = cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+            const totalQty = cart.reduce((acc, i) => acc + i.qty, 0);
+
+            ['desk-total', 'mob-bar-total', 'mob-modal-total'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = `S/ ${total.toFixed(2)}`;
+            });
+            const mobCount = document.getElementById('mob-bar-count');
+            if (mobCount) mobCount.textContent = totalQty;
+
+            const html = cart.length === 0
+                ? `<p class="text-center text-xs font-semibold text-stone-400 py-8">Agrega productos del menú...</p>`
+                : cart.map((item, idx) => `
+                    <div class="flex items-center justify-between gap-2 bg-stone-50 p-2.5 rounded-xl border border-stone-200">
+                        <div class="min-w-0 flex-1">
+                            <p class="font-extrabold text-xs uppercase text-stone-800 truncate">${item.name}</p>
+                            <p class="text-[11px] font-bold text-mexRed">S/ ${(item.price * item.qty).toFixed(2)}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-white rounded-lg p-1 border border-stone-200">
+                            <button type="button" onclick="window.changeCartQty(${idx}, -1)" class="w-6 h-6 rounded bg-stone-100 hover:bg-stone-200 font-black text-xs">-</button>
+                            <span class="font-extrabold text-xs w-4 text-center">${item.qty}</span>
+                            <button type="button" onclick="window.changeCartQty(${idx}, 1)" class="w-6 h-6 rounded bg-stone-100 hover:bg-stone-200 font-black text-xs">+</button>
+                        </div>
+                    </div>`).join('');
+
+            const deskList = document.getElementById('desktop-cart-items');
+            const mobList = document.getElementById('mobile-cart-items');
+            if (deskList) deskList.innerHTML = html;
+            if (mobList) mobList.innerHTML = html;
+        }
+
+        function getOrderTableNum(o) {
+            if (o.mesa !== undefined && o.mesa !== null && o.mesa !== '') return Number(o.mesa);
+            const match = String(o.cliente || '').match(/Mesa\s+(\d+)/i);
+            return match ? Number(match[1]) : null;
+        }
+
+        function getUnpaidOrdersForTable(tableNum) {
+            return orders.filter(o => o.tipo === 'Mesa' && getOrderTableNum(o) === tableNum && o.pagado !== true);
+        }
+
+        function isTableOccupied(tableNum) {
+            return getUnpaidOrdersForTable(tableNum).length > 0;
+        }
+
+        function updateTableModeUI() {
+            const isAdd = tableOrderMode === 'agregar';
+            document.querySelectorAll('.table-mode-btn').forEach(btn => {
+                const active = btn.getAttribute('data-mode') === tableOrderMode;
+                btn.className = active
+                    ? (isAdd
+                        ? 'table-mode-btn py-1.5 rounded-lg text-[11px] font-extrabold uppercase bg-amber-500 text-white shadow-sm transition'
+                        : 'table-mode-btn py-1.5 rounded-lg text-[11px] font-extrabold uppercase bg-white text-stone-900 shadow-sm transition')
+                    : 'table-mode-btn py-1.5 rounded-lg text-[11px] font-extrabold uppercase text-stone-500 hover:text-stone-800 transition';
+            });
+
+            const labelText = isAdd ? 'Elige Mesa Ocupada para Agregar *' : 'Elige Mesa Libre (1 - 7) *';
+            const btnText = isAdd ? '➕ Enviar Adicional' : '🔥 A Cocina';
+            ['desk', 'mob'].forEach(p => {
+                const lbl = document.getElementById(`${p}-tables-label`);
+                const btn = document.getElementById(`${p}-send-kitchen-btn`);
+                if (lbl) lbl.textContent = labelText;
+                if (btn) btn.textContent = btnText;
+            });
+        }
+
+        window.setTableOrderMode = (mode) => {
+            tableOrderMode = mode;
+            selectedTable = null;
+            updateTableModeUI();
+            renderTableSelectors();
+        };
+
+        window.startAddToCurrentBillingTable = () => {
+            if (!billingSelectedTable) return;
+            const targetTable = billingSelectedTable;
+            window.closeTablesBillingModal();
+            // Asegura que el tipo de pedido esté en "Mesa"
+            ['desk', 'mob'].forEach(p => {
+                const sel = document.getElementById(`${p}-type`);
+                if (sel) sel.value = 'Mesa';
+            });
+            window.handleOrderTypeChange('desk');
+            tableOrderMode = 'agregar';
+            selectedTable = targetTable;
+            updateTableModeUI();
+            renderTableSelectors();
+            showToast(`➕ Modo Agregar activo para Mesa ${targetTable}`);
+        };
+
+        function renderTableSelectors() {
+            // Si la mesa seleccionada ya no corresponde al modo actual (ej. se ocupó o se cobró), la limpiamos
+            if (selectedTable !== null) {
+                const occ = isTableOccupied(selectedTable);
+                if (tableOrderMode === 'nuevo' && occ) selectedTable = null;
+                if (tableOrderMode === 'agregar' && !occ) selectedTable = null;
+            }
+
+            const isAddMode = tableOrderMode === 'agregar';
+            const buttonsHtml = Array.from({ length: TOTAL_TABLES }, (_, idx) => {
+                const num = idx + 1;
+                const isSelected = selectedTable === num;
+                const occupied = isTableOccupied(num);
+
+                let styleClass = '';
+                if (isSelected) {
+                    styleClass = isAddMode
+                        ? 'bg-amber-500 text-white border-amber-600 shadow-sm scale-105'
+                        : 'bg-mexGreen text-white border-mexGreen shadow-sm scale-105';
+                } else if (isAddMode) {
+                    // En modo Agregar: solo las mesas ocupadas son seleccionables
+                    styleClass = occupied
+                        ? 'bg-amber-50 text-amber-900 border-amber-400 hover:bg-amber-100 cursor-pointer'
+                        : 'bg-stone-100 text-stone-300 border-stone-200 opacity-50 cursor-not-allowed';
+                } else {
+                    // En modo Nuevo Pedido: las mesas ocupadas están bloqueadas hasta cobrarse y liberarse
+                    styleClass = occupied
+                        ? 'bg-red-50 text-red-300 border-red-200 opacity-65 cursor-not-allowed'
+                        : 'bg-white text-stone-700 border-stone-200 hover:border-mexGreen cursor-pointer';
+                }
+
+                return `
+                    <button type="button" onclick="window.selectTable(${num})" class="relative py-2 rounded-xl border-2 font-extrabold text-xs transition ${styleClass}">
+                        M${num}
+                        ${occupied ? `<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-white" title="Mesa ocupada (pendiente de cobro)"></span>` : ''}
+                    </button>`;
+            }).join('');
+
+            const deskWrap = document.getElementById('desk-tables-wrap');
+            const mobWrap = document.getElementById('mob-tables-wrap');
+            if (deskWrap) deskWrap.innerHTML = buttonsHtml;
+            if (mobWrap) mobWrap.innerHTML = buttonsHtml;
+        }
+
+        window.selectTable = (num) => {
+            const occupied = isTableOccupied(num);
+            if (tableOrderMode === 'nuevo' && occupied) {
+                return showToast(`🔒 Mesa ${num} ocupada. Usa "➕ Agregar a Mesa" o cóbrala primero.`);
+            }
+            if (tableOrderMode === 'agregar' && !occupied) {
+                return showToast(`ℹ️ Mesa ${num} está libre. Usa "🆕 Nuevo Pedido".`);
+            }
+            selectedTable = selectedTable === num ? null : num;
+            renderTableSelectors();
+        };
+
+        window.handleOrderTypeChange = (prefix) => {
+            const val = document.getElementById(`${prefix}-type`).value;
+            const otherPrefix = prefix === 'desk' ? 'mob' : 'desk';
+            const otherSelect = document.getElementById(`${otherPrefix}-type`);
+            if (otherSelect) otherSelect.value = val;
+
+            const isMesa = val === 'Mesa';
+            if (!isMesa) {
+                tableOrderMode = 'nuevo';
+                updateTableModeUI();
+            }
+            ['desk', 'mob'].forEach(p => {
+                const sec = document.getElementById(`${p}-tables-section`);
+                const inp = document.getElementById(`${p}-customer`);
+                if (sec) sec.classList.toggle('hidden', !isMesa);
+                if (inp) inp.placeholder = isMesa ? 'Nombre (opcional)' : 'Nombre del Cliente *';
+            });
+        };
+
+        // Enviar pedido a Cocina (Firestore)
+        window.sendOrderToKitchen = async (prefix) => {
+            if (!dbReady || !auth.currentUser) return showToast('⚠️ Conectando con la base de datos...');
+            if (cart.length === 0) return showToast('⚠️ La comanda está vacía');
+
+            const customerInput = document.getElementById(`${prefix}-customer`);
+            const typeInput = document.getElementById(`${prefix}-type`);
+            const notesInput = document.getElementById(`${prefix}-notes`);
+            const tipo = typeInput.value;
+            const rawName = customerInput.value.trim();
+
+            let cliente = '';
+            let esAdicional = false;
+
+            if (tipo === 'Mesa') {
+                if (!selectedTable) {
+                    return showToast(tableOrderMode === 'agregar'
+                        ? '⚠️ Selecciona una mesa ocupada para agregar'
+                        : '⚠️ Selecciona una mesa libre (M1 a M7)');
+                }
+
+                const occupied = isTableOccupied(selectedTable);
+                if (tableOrderMode === 'nuevo' && occupied) {
+                    return showToast(`🔒 Mesa ${selectedTable} ya tiene pedido sin cobrar. Usa "➕ Agregar a Mesa".`);
+                }
+                if (tableOrderMode === 'agregar' && !occupied) {
+                    return showToast(`⚠️ Mesa ${selectedTable} ya fue liberada. Usa "🆕 Nuevo Pedido".`);
+                }
+
+                esAdicional = tableOrderMode === 'agregar';
+                if (esAdicional) {
+                    cliente = rawName ? `Mesa ${selectedTable} (Adicional) - ${rawName}` : `Mesa ${selectedTable} (Adicional)`;
+                } else {
+                    cliente = rawName ? `Mesa ${selectedTable} - ${rawName}` : `Mesa ${selectedTable}`;
+                }
+            } else {
+                if (!rawName) {
+                    customerInput.focus();
+                    return showToast('⚠️ Escribe el nombre del Cliente');
+                }
+                cliente = rawName;
+            }
+
+            const total = cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+            const now = new Date();
+            const hora = now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+            const fecha = now.toLocaleDateString('es-PE');
+
+            try {
+                await addDoc(pedidosCol, {
+                    cliente,
+                    mesa: tipo === 'Mesa' ? selectedTable : null,
+                    esAdicional,
+                    tipo,
+                    notas: notesInput.value.trim(),
+                    items: cart.map(i => ({ name: i.name, price: i.price, qty: i.qty })),
+                    total,
+                    estado: 'pendiente',
+                    pagado: false,
+                    metodoPago: '',
+                    fecha,
+                    hora,
+                    createdAtMs: Date.now()
+                });
+
+                cart = [];
+                selectedTable = null;
+                tableOrderMode = 'nuevo';
+                customerInput.value = '';
+                notesInput.value = '';
+                renderCartUI();
+                updateTableModeUI();
+                renderTableSelectors();
+                window.toggleMobileCart(false);
+                showToast(esAdicional ? '➕ ¡Adicional enviado a Cocina!' : '🔥 ¡Enviado a Cocina!');
+            } catch (err) {
+                console.error(err);
+                showToast('❌ Error al enviar a cocina');
+            }
+        };
+
+        // Enviar pedido por WhatsApp (opcional)
+        window.sendOrderWhatsApp = (prefix) => {
+            if (cart.length === 0) return showToast('⚠️ La comanda está vacía');
+            const tipo = document.getElementById(`${prefix}-type`).value;
+            const rawName = document.getElementById(`${prefix}-customer`).value.trim();
+            const cliente = tipo === 'Mesa' && selectedTable
+                ? (rawName ? `Mesa ${selectedTable} - ${rawName}` : `Mesa ${selectedTable}`)
+                : rawName;
+            const total = cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+            let msg = `👑 *PEDIDO LA PARADITA MX* 🌮%0A`;
+            if (cliente) msg += `👤 *Cliente/Mesa:* ${encodeURIComponent(cliente)} (${encodeURIComponent(tipo)})%0A`;
+            msg += `%0A`;
+            cart.forEach(i => { msg += `🔥 *${i.qty}x* ${encodeURIComponent(i.name)} — S/ ${(i.price * i.qty).toFixed(2)}%0A`; });
+            msg += `%0A💰 *TOTAL: S/ ${total.toFixed(2)}*`;
+            window.open(`https://wa.me/51902930569?text=${msg}`, '_blank');
+        };
+
+        // Banner en Ventas cuando Cocina marca pedidos como "listo"
+        function updateVentasReadyBanner() {
+            const ready = orders.filter(o => o.estado === 'listo');
+            const banner = document.getElementById('ventas-ready-banner');
+            if (!banner) return;
+
+            if (ready.length === 0) {
+                banner.classList.add('hidden');
+                return;
+            }
+            banner.classList.remove('hidden');
+            document.getElementById('ventas-ready-text').textContent =
+                ready.length === 1
+                    ? `¡1 pedido LISTO en cocina! (${ready[0].cliente})`
+                    : `¡${ready.length} pedidos LISTOS en cocina para recoger!`;
+
+            const list = document.getElementById('ready-orders-list');
+            list.innerHTML = ready.map(o => `
+                <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="font-extrabold text-sm text-stone-900 uppercase">${o.cliente} <span class="text-xs font-semibold text-stone-500">(${o.tipo})</span></p>
+                        <p class="text-xs text-stone-600 mt-0.5">${(o.items || []).map(i => `${i.qty}x ${i.name}`).join(', ')}</p>
+                    </div>
+                    <button onclick="window.setOrderStatus('${o.id}', 'entregado')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold uppercase flex-shrink-0">
+                        Entregado
+                    </button>
+                </div>`).join('');
+        }
+
+        window.openReadyOrdersModal = () => document.getElementById('ready-orders-modal').classList.remove('hidden');
+        window.closeReadyOrdersModal = () => document.getElementById('ready-orders-modal').classList.add('hidden');
+
+        // --- MÓDULO DE COBRO POR MESA (VENTAS) ---
+        function updateBillingUI() {
+            let openTablesCount = 0;
+            for (let m = 1; m <= TOTAL_TABLES; m++) {
+                if (getUnpaidOrdersForTable(m).length > 0) openTablesCount++;
+            }
+
+            const badge = document.getElementById('ventas-unpaid-tables-badge');
+            if (badge) {
+                badge.textContent = openTablesCount;
+                badge.classList.toggle('hidden', openTablesCount === 0);
+            }
+
+            const modalOpen = !document.getElementById('tables-billing-modal').classList.contains('hidden');
+            if (modalOpen) {
+                if (billingSelectedTable) {
+                    const currentUnpaid = getUnpaidOrdersForTable(billingSelectedTable);
+                    if (currentUnpaid.length === 0) window.backToTablesGrid();
+                    else renderTableBillDetail(billingSelectedTable);
+                } else {
+                    renderBillingTablesGrid();
+                }
+            }
+        }
+
+        window.openTablesBillingModal = () => {
+            billingSelectedTable = null;
+            document.getElementById('tables-billing-modal').classList.remove('hidden');
+            window.backToTablesGrid();
+        };
+
+        window.closeTablesBillingModal = () => {
+            billingSelectedTable = null;
+            document.getElementById('tables-billing-modal').classList.add('hidden');
+        };
+
+        window.backToTablesGrid = () => {
+            billingSelectedTable = null;
+            document.getElementById('btn-billing-back').classList.add('hidden');
+            document.getElementById('billing-modal-title').textContent = '💵 Cobrar Mesas (1 - 7)';
+            document.getElementById('billing-table-detail').classList.add('hidden');
+            document.getElementById('billing-tables-overview').classList.remove('hidden');
+            renderBillingTablesGrid();
+        };
+
+        function renderBillingTablesGrid() {
+            const grid = document.getElementById('billing-tables-grid');
+            if (!grid) return;
+
+            grid.innerHTML = Array.from({ length: TOTAL_TABLES }, (_, idx) => {
+                const num = idx + 1;
+                const tableOrders = getUnpaidOrdersForTable(num);
+                const total = tableOrders.reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
+                const hasDebt = tableOrders.length > 0;
+
+                return `
+                    <button type="button" ${hasDebt ? `onclick="window.showTableBillDetail(${num})"` : 'disabled'}
+                        class="p-4 rounded-2xl border-2 text-left transition ${hasDebt
+                            ? 'bg-emerald-50 border-mexGreen hover:bg-emerald-100 active:scale-95 cursor-pointer shadow-sm'
+                            : 'bg-stone-50 border-stone-200 opacity-60 cursor-not-allowed'}">
+                        <div class="flex items-center justify-between">
+                            <span class="font-black text-base text-stone-900">Mesa ${num}</span>
+                            <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${hasDebt ? 'bg-mexGreen text-white' : 'bg-stone-200 text-stone-500'}">
+                                ${hasDebt ? 'Por Cobrar' : 'Libre'}
+                            </span>
+                        </div>
+                        <p class="mt-2 font-black text-lg ${hasDebt ? 'text-mexRed' : 'text-stone-400'}">S/ ${total.toFixed(2)}</p>
+                        <p class="text-[10px] font-semibold text-stone-500 mt-0.5">${hasDebt ? `${tableOrders.length} comanda(s)` : 'Sin consumo'}</p>
+                    </button>`;
+            }).join('');
+        }
+
+        window.showTableBillDetail = (tableNum) => {
+            billingSelectedTable = tableNum;
+            billingPaymentMethod = 'Efectivo';
+            document.getElementById('btn-billing-back').classList.remove('hidden');
+            document.getElementById('billing-modal-title').textContent = `🧾 Cuenta — Mesa ${tableNum}`;
+            document.getElementById('billing-tables-overview').classList.add('hidden');
+            document.getElementById('billing-table-detail').classList.remove('hidden');
+            document.getElementById('billing-cash-received').value = '';
+            window.selectPaymentMethod('Efectivo');
+            renderTableBillDetail(tableNum);
+        };
+
+        function renderTableBillDetail(tableNum) {
+            const tableOrders = getUnpaidOrdersForTable(tableNum);
+            const total = tableOrders.reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
+
+            // Consolidar todos los productos consumidos por la mesa
+            const consolidated = {};
+            tableOrders.forEach(o => {
+                (o.items || []).forEach(it => {
+                    const key = `${it.name}|${it.price}`;
+                    if (!consolidated[key]) consolidated[key] = { name: it.name, price: Number(it.price || 0), qty: 0 };
+                    consolidated[key].qty += Number(it.qty || 0);
+                });
+            });
+
+            document.getElementById('billing-orders-count').textContent = `${tableOrders.length} comanda(s)`;
+            document.getElementById('billing-total-amount').textContent = `S/ ${total.toFixed(2)}`;
+            document.getElementById('billing-items-list').innerHTML = Object.values(consolidated).map(it => `
+                <div class="flex justify-between items-center text-xs bg-white px-3 py-2 rounded-xl border border-stone-100">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="bg-stone-900 text-white font-black text-[10px] px-1.5 py-0.5 rounded">${it.qty}x</span>
+                        <span class="font-bold text-stone-800 uppercase truncate">${it.name}</span>
+                    </div>
+                    <span class="font-extrabold text-stone-900 flex-shrink-0">S/ ${(it.price * it.qty).toFixed(2)}</span>
+                </div>`).join('');
+
+            window.calculateChange();
+        }
+
+        window.selectPaymentMethod = (method) => {
+            billingPaymentMethod = method;
+            document.querySelectorAll('.pay-method-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-pay') === method;
+                btn.className = isSelected
+                    ? 'pay-method-btn py-2.5 rounded-xl border-2 border-mexGreen bg-emerald-50 text-mexGreen font-extrabold text-xs transition'
+                    : 'pay-method-btn py-2.5 rounded-xl border-2 border-stone-200 bg-white text-stone-700 font-extrabold text-xs transition';
+            });
+            document.getElementById('billing-cash-box').classList.toggle('hidden', method !== 'Efectivo');
+        };
+
+        window.calculateChange = () => {
+            if (!billingSelectedTable) return;
+            const tableOrders = getUnpaidOrdersForTable(billingSelectedTable);
+            const total = tableOrders.reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
+            const received = parseFloat(document.getElementById('billing-cash-received').value || 0);
+            const change = Math.max(0, received - total);
+            const display = document.getElementById('billing-change-display');
+            if (received > 0 && received < total) {
+                display.textContent = `Falta S/ ${(total - received).toFixed(2)}`;
+                display.className = 'text-sm font-black text-mexRed';
+            } else {
+                display.textContent = `S/ ${change.toFixed(2)}`;
+                display.className = 'text-xl font-black text-mexGreen';
+            }
+        };
+
+        window.confirmTablePayment = async () => {
+            if (!auth.currentUser || !billingSelectedTable) return;
+            const tableOrders = getUnpaidOrdersForTable(billingSelectedTable);
+            if (tableOrders.length === 0) return window.backToTablesGrid();
+
+            const btn = document.getElementById('btn-confirm-payment');
+            btn.disabled = true;
+            btn.textContent = 'Registrando cobro...';
+
+            const total = tableOrders.reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
+            const tableNum = billingSelectedTable;
+
+            try {
+                await Promise.all(tableOrders.map(o => {
+                    const updates = {
+                        pagado: true,
+                        metodoPago: billingPaymentMethod,
+                        pagadoAtMs: Date.now()
+                    };
+                    // Si el pedido ya estaba listo en cocina, lo marcamos también como entregado
+                    if (o.estado === 'listo') updates.estado = 'entregado';
+                    return updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pedidos', o.id), updates);
+                }));
+
+                showToast(`💰 Mesa ${tableNum} cobrada (S/ ${total.toFixed(2)} • ${billingPaymentMethod})`);
+                window.backToTablesGrid();
+            } catch (err) {
+                console.error(err);
+                showToast('❌ Error al registrar el cobro');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '✅ Confirmar Cobro y Liberar Mesa';
+            }
+        };
+
+        // 5. Lógica de COCINA (KDS)
+        function renderKitchenView() {
+            const grid = document.getElementById('kds-grid');
+            if (!grid) return;
+
+            const pending = orders.filter(o => o.estado === 'pendiente');
+            const cooking = orders.filter(o => o.estado === 'preparando');
+            const active = [...pending, ...cooking];
+
+            document.getElementById('kds-pending-count').textContent = pending.length;
+            document.getElementById('kds-cooking-count').textContent = cooking.length;
+
+            if (active.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-3xl p-12 text-center border-2 border-dashed border-stone-200">
+                        <p class="text-4xl mb-2">👨‍🍳</p>
+                        <p class="font-extrabold text-stone-700">Cocina despejada</p>
+                        <p class="text-xs text-stone-400 mt-1">Esperando nuevas comandas desde Ventas...</p>
+                    </div>`;
+                return;
+            }
+
+            grid.innerHTML = active.map(o => {
+                const isCooking = o.estado === 'preparando';
+                return `
+                    <div class="bg-white rounded-3xl shadow-md border-4 ${isCooking ? 'border-blue-500' : 'border-amber-400'} overflow-hidden flex flex-col justify-between">
+                        <div>
+                            <div class="${isCooking ? 'bg-blue-600 text-white' : 'bg-amber-400 text-stone-900'} px-4 py-3 flex justify-between items-center">
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[10px] font-black uppercase opacity-80">${o.tipo || 'Mesa'}</span>
+                                        ${o.esAdicional ? '<span class="bg-stone-900 text-mexYellow text-[9px] font-black px-1.5 py-0.5 rounded uppercase">➕ Adicional</span>' : ''}
+                                    </div>
+                                    <h4 class="font-black text-lg leading-tight uppercase">${o.cliente}</h4>
+                                </div>
+                                <span class="text-xs font-mono font-extrabold bg-black/15 px-2.5 py-1 rounded-lg">${o.hora || ''}</span>
+                            </div>
+                            <div class="p-4 space-y-2">
+                                ${(o.items || []).map(it => `
+                                    <div class="flex items-start gap-2.5 border-b border-stone-100 pb-2">
+                                        <span class="bg-mexRed text-white font-black text-xs px-2 py-0.5 rounded-lg">${it.qty}x</span>
+                                        <span class="font-bold text-sm text-stone-800 uppercase">${it.name}</span>
+                                    </div>`).join('')}
+                                ${o.notas ? `<div class="bg-red-50 border border-red-200 text-mexRed p-2.5 rounded-xl text-xs font-extrabold">⚠️ ${o.notas}</div>` : ''}
+                            </div>
+                        </div>
+                        <div class="p-3.5 bg-stone-50 border-t border-stone-100">
+                            ${!isCooking
+                                ? `<button onclick="window.setOrderStatus('${o.id}', 'preparando')" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-xl font-extrabold text-xs uppercase shadow active:scale-95 transition">🔥 Empezar a Preparar</button>`
+                                : `<button onclick="window.setOrderStatus('${o.id}', 'listo')" class="w-full bg-mexGreen hover:bg-emerald-800 text-white py-3.5 rounded-xl font-extrabold text-xs uppercase shadow active:scale-95 transition">✅ ¡Marcar como Listo!</button>`
+                            }
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        window.setOrderStatus = async (orderId, newStatus) => {
+            if (!auth.currentUser) return;
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pedidos', orderId), { estado: newStatus });
+                const labels = { preparando: '👨‍🍳 En preparación', listo: '🔔 ¡Pedido listo!', entregado: '✅ Pedido entregado' };
+                showToast(labels[newStatus] || 'Estado actualizado');
+            } catch (err) {
+                showToast('❌ Error al actualizar pedido');
+            }
+        };
+
+        // 6. Lógica de ADMINISTRADOR
+        function renderAdminView() {
+            const totalSales = orders.reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
+            const activeCount = orders.filter(o => o.estado !== 'entregado').length;
+            const doneCount = orders.filter(o => o.estado === 'entregado').length;
+
+            document.getElementById('admin-kpi-sales').textContent = `S/ ${totalSales.toFixed(2)}`;
+            document.getElementById('admin-kpi-active').textContent = activeCount;
+            document.getElementById('admin-kpi-done').textContent = doneCount;
+
+            // Stock rápido
+            const stockEl = document.getElementById('admin-stock-list');
+            stockEl.innerHTML = products.map(p => `
+                <div class="flex items-center justify-between p-3 rounded-2xl border ${p.agotado ? 'bg-red-50/50 border-red-200' : 'bg-stone-50 border-stone-200'}">
+                    <div class="min-w-0 pr-2">
+                        <p class="font-bold text-xs uppercase text-stone-800 truncate">${p.Nombre}</p>
+                        <p class="text-[11px] font-semibold text-stone-500">S/ ${parseFloat(p.precio || 0).toFixed(2)}</p>
+                    </div>
+                    <button onclick="window.toggleStock('${p.id}', ${!p.agotado})"
+                        class="px-3 py-1.5 rounded-xl text-[10px] font-extrabold uppercase flex-shrink-0 transition ${p.agotado ? 'bg-mexRed text-white' : 'bg-mexGreen text-white'}">
+                        ${p.agotado ? 'Agotado' : 'Disponible'}
+                    </button>
+                </div>`).join('');
+
+            // Historial de pedidos (más recientes arriba)
+            const histEl = document.getElementById('admin-orders-list');
+            const desc = [...orders].reverse();
+            histEl.innerHTML = desc.length === 0
+                ? `<p class="text-center text-xs text-stone-400 py-8 font-semibold">Sin pedidos registrados aún.</p>`
+                : desc.map(o => {
+                    const badgeStyle = o.estado === 'entregado' ? 'bg-emerald-100 text-emerald-800'
+                        : o.estado === 'listo' ? 'bg-blue-100 text-blue-800'
+                        : 'bg-amber-100 text-amber-800';
+                    return `
+                        <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 flex justify-between items-center gap-3">
+                            <div class="min-w-0">
+                                <p class="font-extrabold text-xs uppercase text-stone-900 truncate">${o.cliente} <span class="text-stone-400 font-semibold">• ${o.hora || ''} (${o.tipo})</span></p>
+                                <p class="text-[11px] text-stone-600 truncate mt-0.5">${(o.items || []).map(i => `${i.qty}x ${i.name}`).join(', ')}</p>
+                            </div>
+                            <div class="text-right flex-shrink-0">
+                                <p class="font-black text-sm text-mexRed">S/ ${parseFloat(o.total || 0).toFixed(2)}</p>
+                                <div class="flex items-center justify-end gap-1 mt-1">
+                                    <span class="inline-block px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase ${o.pagado ? 'bg-emerald-600 text-white' : 'bg-stone-200 text-stone-600'}">
+                                        ${o.pagado ? `Pagado${o.metodoPago ? ` • ${o.metodoPago}` : ''}` : 'Por Cobrar'}
+                                    </span>
+                                    <span class="inline-block px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase ${badgeStyle}">${o.estado}</span>
+                                </div>
+                            </div>
+                        </div>`;
+                }).join('');
+        }
+
+        window.toggleStock = async (prodId, newAgotado) => {
+            if (!auth.currentUser) return;
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'productos', prodId), { agotado: newAgotado });
+            showToast(newAgotado ? '❌ Marcado Agotado' : '✅ Marcado Disponible');
+        };
+
+        window.openConfirmClearModal = () => document.getElementById('confirm-modal').classList.remove('hidden');
+        window.closeConfirmClearModal = () => document.getElementById('confirm-modal').classList.add('hidden');
+        window.executeClearDelivered = async () => {
+            window.closeConfirmClearModal();
+            if (!auth.currentUser) return;
+            const delivered = orders.filter(o => o.estado === 'entregado');
+            for (const o of delivered) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pedidos', o.id));
+            }
+            showToast('🧹 Historial entregado limpiado');
+        };
+
+        // Carga diferida de SheetJS solo cuando el Admin solicita el Excel (mantiene el arranque instantáneo)
+        function loadSheetJS() {
+            return new Promise((resolve, reject) => {
+                if (window.XLSX) return resolve(window.XLSX);
+                const script = document.createElement('script');
+                script.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+                script.onload = () => resolve(window.XLSX);
+                script.onerror = () => reject(new Error('No se pudo cargar SheetJS'));
+                document.head.appendChild(script);
+            });
+        }
+
+        // Exportación del reporte de ventas de toda la jornada a Excel (.xlsx)
+        window.exportSalesToExcel = async () => {
+            if (orders.length === 0) {
+                return showToast('⚠️ No hay pedidos registrados para exportar');
+            }
+
+            const btn = document.getElementById('btn-export-excel');
+            const originalHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span>Generando Excel...</span>';
+            }
+
+            const todayIso = new Date().toISOString().slice(0, 10);
+            const filename = `Reporte_Ventas_LaParaditaMX_${todayIso}.xlsx`;
+
+            // Hoja 1: Detalle completo de ventas de la jornada
+            const rowsVentas = orders.map((o, i) => ({
+                '#': i + 1,
+                'Fecha': o.fecha || new Date(o.createdAtMs || Date.now()).toLocaleDateString('es-PE'),
+                'Hora': o.hora || '',
+                'Mesa / Cliente': o.cliente || '',
+                'Tipo': o.tipo || 'Mesa',
+                'Detalle del Pedido': (o.items || []).map(it => `${it.qty}x ${it.name}`).join(', '),
+                'Notas': o.notas || '',
+                'Estado': (o.estado || '').toUpperCase(),
+                'Pago': o.pagado ? 'PAGADO' : 'PENDIENTE',
+                'Método de Pago': o.metodoPago || '-',
+                'Total (S/)': Number(parseFloat(o.total || 0).toFixed(2))
+            }));
+
+            const totalJornada = orders.reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
+            const totalEntregados = orders.filter(o => o.estado === 'entregado').length;
+
+            // Fila en blanco y resumen final
+            rowsVentas.push({});
+            rowsVentas.push({
+                'Mesa / Cliente': 'RESUMEN DE LA JORNADA',
+                'Detalle del Pedido': `Total Pedidos: ${orders.length} (Entregados: ${totalEntregados})`,
+                'Estado': 'TOTAL VENTAS',
+                'Total (S/)': Number(totalJornada.toFixed(2))
+            });
+
+            // Hoja 2: Resumen agrupado por producto vendido
+            const prodSummaryMap = {};
+            orders.forEach(o => {
+                (o.items || []).forEach(it => {
+                    const key = it.name || 'Producto';
+                    if (!prodSummaryMap[key]) {
+                        prodSummaryMap[key] = { 'Producto': key, 'Cantidad Vendida': 0, 'Ingreso Total (S/)': 0 };
+                    }
+                    prodSummaryMap[key]['Cantidad Vendida'] += Number(it.qty || 0);
+                    prodSummaryMap[key]['Ingreso Total (S/)'] += Number(it.qty || 0) * Number(it.price || 0);
+                });
+            });
+            const rowsProductos = Object.values(prodSummaryMap)
+                .map(r => ({ ...r, 'Ingreso Total (S/)': Number(r['Ingreso Total (S/)'].toFixed(2)) }))
+                .sort((a, b) => b['Cantidad Vendida'] - a['Cantidad Vendida']);
+
+            try {
+                const XLSX = await loadSheetJS();
+                const wb = XLSX.utils.book_new();
+
+                const wsVentas = XLSX.utils.json_to_sheet(rowsVentas);
+                wsVentas['!cols'] = [
+                    { wch: 5 }, { wch: 12 }, { wch: 10 }, { wch: 22 },
+                    { wch: 14 }, { wch: 42 }, { wch: 24 }, { wch: 14 }, { wch: 12 }, { wch: 15 }, { wch: 14 }
+                ];
+                XLSX.utils.book_append_sheet(wb, wsVentas, 'Ventas Jornada');
+
+                if (rowsProductos.length > 0) {
+                    const wsProds = XLSX.utils.json_to_sheet(rowsProductos);
+                    wsProds['!cols'] = [{ wch: 32 }, { wch: 18 }, { wch: 18 }];
+                    XLSX.utils.book_append_sheet(wb, wsProds, 'Resumen Productos');
+                }
+
+                XLSX.writeFile(wb, filename);
+                showToast('📊 Reporte Excel descargado');
+            } catch (err) {
+                console.error(err);
+                // Respaldo CSV compatible con Excel si fallara la librería externa
+                const headers = ['#', 'Fecha', 'Hora', 'Mesa / Cliente', 'Tipo', 'Detalle del Pedido', 'Notas', 'Estado', 'Pago', 'Método de Pago', 'Total (S/)'];
+                const csvLines = [
+                    headers.join(','),
+                    ...rowsVentas.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))
+                ];
+                const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Reporte_Ventas_LaParaditaMX_${todayIso}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('📊 Reporte descargado en formato CSV para Excel');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            }
+        };
+
+        // 7. Lógica de Arma tu Mixto
+        window.openMixtoModal = () => {
+            mixtoSelected = [];
+            document.querySelectorAll('.mixto-btn').forEach(b => b.className = 'mixto-btn p-3.5 rounded-2xl border-2 border-stone-200 font-bold text-xs text-stone-700 transition');
+            updateMixtoButton();
+            document.getElementById('mixto-modal').classList.remove('hidden');
+        };
+        window.closeMixtoModal = () => document.getElementById('mixto-modal').classList.add('hidden');
+
+        window.toggleMixtoFlavor = (flavor, btn) => {
+            const idx = mixtoSelected.indexOf(flavor);
+            if (idx > -1) {
+                mixtoSelected.splice(idx, 1);
+                btn.className = 'mixto-btn p-3.5 rounded-2xl border-2 border-stone-200 font-bold text-xs text-stone-700 transition';
+            } else if (mixtoSelected.length < 2) {
+                mixtoSelected.push(flavor);
+                btn.className = 'mixto-btn p-3.5 rounded-2xl border-2 border-mexRed bg-red-50 font-extrabold text-xs text-mexRed transition';
+            }
+            updateMixtoButton();
+        };
+
+        function updateMixtoButton() {
+            const btn = document.getElementById('btn-add-mixto');
+            const ok = mixtoSelected.length === 2;
+            btn.disabled = !ok;
+            btn.textContent = ok ? 'Añadir Mixto (S/ 16.00)' : `Elige ${mixtoSelected.length}/2 sabores`;
+            btn.className = ok
+                ? 'w-full py-3.5 rounded-2xl bg-mexGreen text-white font-extrabold text-xs uppercase cursor-pointer shadow transition'
+                : 'w-full py-3.5 rounded-2xl bg-stone-200 text-stone-400 font-extrabold text-xs uppercase cursor-not-allowed transition';
+        }
+
+        window.confirmMixto = () => {
+            window.addToCart(`MIXTO (${mixtoSelected.join(' y ')})`, 16);
+            window.closeMixtoModal();
+        };
+
+        // 8. Utilidades (Notificaciones y Sonido de Campana sin archivos externos)
+        function showToast(msg) {
+            const box = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'bg-stone-900 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl border border-white/10';
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 2400);
+        }
+
+        function playChime() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                gain.gain.setValueAtTime(0.25, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.5);
+            } catch (e) {}
+        }
+    </script>
+</body>
+</html>
